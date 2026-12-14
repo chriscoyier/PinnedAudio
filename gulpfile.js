@@ -23,19 +23,16 @@ function cacheBust(src, dest) {
   return gulp
     .src(src)
     .pipe(
-      replace(/cache_bust=\d+/g, function() {
+      replace(/cache_bust=(?:xxx|\d+)\b/g, function() {
         return "cache_bust=" + cbString;
       })
     )
     .pipe(gulp.dest(dest));
 }
 
-function doStyles(done) {
-  return gulp.series(style, (done) => {
-    cacheBust("./functions.php", "./");
-    done();
-  })(done);
-}
+var doStyles = gulp.series(style, function bustStyleCache() {
+  return cacheBust("./functions.php", "./");
+});
 
 function style() {
   return gulp
@@ -49,12 +46,9 @@ function style() {
     .pipe(browserSync.stream());
 }
 
-function doScripts(done) {
-  return gulp.series(reload, (done) => {
-    cacheBust("./footer.php", "./");
-    done();
-  })(done);
-}
+var doScripts = gulp.series(function bustScriptCache() {
+  return cacheBust("./footer.php", "./");
+}, reload);
 
 function reload(done) {
   browserSync.reload();
@@ -74,8 +68,8 @@ function watch() {
 exports.watch = watch;
 
 // $ gulp style
-exports.style = style;
+exports.style = doStyles;
 
-var build = gulp.parallel(style, watch);
+var build = gulp.parallel(doStyles, watch);
 
 gulp.task("default", build);
